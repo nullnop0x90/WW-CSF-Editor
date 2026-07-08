@@ -26,34 +26,6 @@ public final class CsfLabel
 	{
 	}
 
-	public static CsfLabel read( BinaryReader reader )
-	{
-
-		String magic = reader.readAscii(4);
-
-		if ( !CsfConstants.LABEL_MAGIC_TEXT.equals(magic) )
-		{
-			throw new IllegalArgumentException("Expected LBL block, got: " + magic);
-		}
-
-		int valueCount = reader.readIntLE();
-
-		int labelLength = reader.readIntLE();
-
-		String id = reader.readAscii(labelLength);
-
-		CsfLabel label = new CsfLabel();
-
-		label.id = id;
-
-		for ( int i = 0; i < valueCount; i++ )
-		{
-			label.values.add(CsfValue.read(reader));
-		}
-
-		return label;
-	}
-
 	public void write( BinaryWriter writer )
 	{
 

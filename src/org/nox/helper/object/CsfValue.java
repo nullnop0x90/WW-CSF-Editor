@@ -40,38 +40,6 @@ public final class CsfValue
 	}
 
 	/**
-	 * Read one RTS block.
-	 */
-	public static CsfValue read( BinaryReader reader )
-	{
-
-		String magic = reader.readAscii(4);
-
-		if ( !magic.equalsIgnoreCase(CsfConstants.STRING_MAGIC_TEXT) && !magic.equalsIgnoreCase(CsfConstants.STRING_EXTRA_MAGIC_TEXT) )
-		{
-			throw new IllegalArgumentException("Invalid string block : " + magic);
-		}
-
-		int length = reader.readIntLE();
-
-		String text = decodeXorUtf16(reader.readBytes(length * 2));
-
-		CsfValue value = new CsfValue();
-
-		value.text = text;
-
-		value.rawMarker = magic;
-
-		if ( magic.equalsIgnoreCase(CsfConstants.STRING_EXTRA_MAGIC_TEXT) )
-		{
-			int extraLength = reader.readIntLE();
-			value.extra = reader.readAscii(extraLength);
-		}
-
-		return value;
-	}
-
-	/**
 	 * Write one RTS/WRTS block.
 	 *
 	 * Marker gốc (hoa/thường) được giữ nguyên để round-trip byte-identical cho
@@ -97,25 +65,7 @@ public final class CsfValue
 	}
 
 	/**
-	 * Westwood CSF UTF16 decoding.
-	 *
-	 * Every byte is XOR 0xFF.
-	 */
-	private static String decodeXorUtf16( byte[] bytes )
-	{
-
-		byte[] copy = bytes.clone();
-
-		for ( int i = 0; i < copy.length; i++ )
-		{
-			copy[i] ^= (byte) 0xFF;
-		}
-
-		return new String(copy, java.nio.charset.StandardCharsets.UTF_16LE);
-	}
-
-	/**
-	 * Westwood CSF UTF16 encoding.
+	 * Westwood CSF UTF16 encoding: mỗi byte XOR 0xFF.
 	 */
 	private static byte[] encodeXorUtf16( String text )
 	{

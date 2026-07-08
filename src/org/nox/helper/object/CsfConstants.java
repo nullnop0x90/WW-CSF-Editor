@@ -3,18 +3,11 @@ package org.nox.helper.object;
 /**
  * Constants used by the Westwood CSF format.
  *
- * Magic values are stored as 32-bit Little Endian integers.
- *
- * Example:
- *
- * File bytes:
- * 20 46 53 43
- *
- * BinaryReader.readIntLE() returns:
- * 0x43534620
- *
- * Therefore all constants below use the value returned by
- * readIntLE(), NOT the human-readable ASCII order.
+ * The 4-byte block markers are stored on disk in reversed byte order (the
+ * logical FourCC 'CSF ' appears as " FSC", etc). NOX (v2) uses the mixed/lower
+ * case value markers " rtS"/"WrtS"; Command &amp; Conquer (v3) uses the upper
+ * case " RTS"/"WRTS". {@link CsfReader} compares the value markers
+ * case-insensitively, so both are accepted.
  */
 public final class CsfConstants
 {
@@ -23,16 +16,24 @@ public final class CsfConstants
 	{
 	}
 
+	/** Header magic. On disk: 20 46 53 43. */
 	public static final String FILE_MAGIC_TEXT = " FSC";
+
+	/** Label block magic. On disk: 20 4C 42 4C. */
 	public static final String LABEL_MAGIC_TEXT = " LBL";
+
+	/** String value marker (canonical NOX form). On disk: 20 72 74 53. */
 	public static final String STRING_MAGIC_TEXT = " rtS";
+
+	/** String-with-extra value marker (canonical NOX form). On disk: 57 72 74 53. */
 	public static final String STRING_EXTRA_MAGIC_TEXT = "WrtS";
 
 	// ------------------------------------------------------------------------
 	// Version
 	// ------------------------------------------------------------------------
+
 	/**
-	 * Supported CSF version.
+	 * Default CSF version used when writing a file created from scratch.
 	 */
 	public static final int VERSION = 2;
 
@@ -50,62 +51,5 @@ public final class CsfConstants
 	{
 		return version == VERSION_2 || version == VERSION_3;
 	}
-	// ------------------------------------------------------------------------
-	// Header
-	// ------------------------------------------------------------------------
-
-	/**
-	 * " FSC"
-	 *
-	 * Bytes:
-	 * 20 46 53 43
-	 */
-	public static final int FILE_MAGIC = 0x43534620;
-
-	// ------------------------------------------------------------------------
-	// Blocks
-	// ------------------------------------------------------------------------
-	/**
-	 * " LBL"
-	 *
-	 * Bytes:
-	 * 20 4C 42 4C
-	 */
-	public static final int LABEL_MAGIC = 0x4C424C20;
-
-	/**
-	 * " RTS"
-	 *
-	 * Bytes:
-	 * 20 52 54 53
-	 */
-	public static final int STRING_MAGIC = 0x53545220;
-
-	/**
-	 * "WRTS"
-	 *
-	 * Bytes:
-	 * 57 52 54 53
-	 */
-	public static final int STRING_EXTRA_MAGIC = 0x53545257;
-
-	// ------------------------------------------------------------------------
-	// Sizes
-	// ------------------------------------------------------------------------
-
-	/**
-	 * Header size in bytes.
-	 */
-	public static final int HEADER_SIZE = 24;
-
-	/**
-	 * Magic field size.
-	 */
-	public static final int MAGIC_SIZE = 4;
-
-	/**
-	 * Integer size.
-	 */
-	public static final int INT_SIZE = 4;
 
 }

@@ -37,28 +37,6 @@ public final class CsfHeader
 	}
 
 	/**
-	 * Reads header from binary stream.
-	 */
-	public static CsfHeader read( BinaryReader reader )
-	{
-		CsfHeader header = new CsfHeader();
-		header.magic = reader.readAscii(4);
-
-		if ( !CsfConstants.FILE_MAGIC_TEXT.equals(header.magic) )
-		{
-			throw new IllegalArgumentException("Invalid CSF magic : " + header.magic);
-		}
-
-		header.version = reader.readIntLE();
-		header.labelCount = reader.readIntLE();
-		header.stringCount = reader.readIntLE();
-		header.reserved1 = reader.readIntLE();
-		header.reserved2 = reader.readIntLE();
-
-		return header;
-	}
-
-	/**
 	 * Writes header back to binary stream.
 	 */
 	public void write( BinaryWriter writer )
