@@ -349,8 +349,8 @@ public class WW_CSF_Editor
 			// so catch broadly and inform the user instead of failing silently.
 			e.printStackTrace();
 			JOptionPane.showMessageDialog(	frame,
-											"Không thể mở file (không phải CSF hợp lệ hoặc file bị lỗi):\n" + e.getMessage(),
-											"Lỗi mở file",
+											"Cannot open file (not a valid CSF or the file is corrupt):\n" + e.getMessage(),
+											"Open failed",
 											JOptionPane.ERROR_MESSAGE);
 		}
 	}
@@ -359,13 +359,13 @@ public class WW_CSF_Editor
 	{
 		if ( csf == null || selectedFile == null )
 		{
-			JOptionPane.showMessageDialog(frame, "Chưa có file nào được mở!", "Lưu file", JOptionPane.WARNING_MESSAGE);
+			JOptionPane.showMessageDialog(frame, "No file is open!", "Save", JOptionPane.WARNING_MESSAGE);
 			return;
 		}
 
 		if ( JOptionPane.showConfirmDialog(	frame,
-											"Bạn có chắc muốn lưu và ghi đè file này?\n" + selectedFile.getName(),
-											"Xác nhận lưu",
+											"Are you sure you want to save and overwrite this file?\n" + selectedFile.getName(),
+											"Confirm save",
 											JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION )
 		{
 			return;
@@ -376,12 +376,12 @@ public class WW_CSF_Editor
 			CsfWriter.write(csf, selectedFile.toPath());
 			setDirty(false);
 			updateStatus();
-			JOptionPane.showMessageDialog(frame, "Lưu file thành công!", "Thành công", JOptionPane.INFORMATION_MESSAGE);
+			JOptionPane.showMessageDialog(frame, "File saved successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
 		}
 		catch ( Exception ex )
 		{
 			ex.printStackTrace();
-			JOptionPane.showMessageDialog(frame, "Lưu thất bại:\n" + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog(frame, "Save failed:\n" + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
@@ -389,7 +389,7 @@ public class WW_CSF_Editor
 	{
 		if ( csf == null )
 		{
-			JOptionPane.showMessageDialog(frame, "Chưa có dữ liệu để lưu!", "Lưu As", JOptionPane.WARNING_MESSAGE);
+			JOptionPane.showMessageDialog(frame, "No data to save!", "Save As", JOptionPane.WARNING_MESSAGE);
 			return;
 		}
 
@@ -411,12 +411,12 @@ public class WW_CSF_Editor
 			lastFolder = file.getParentFile();
 			setDirty(false);
 			updateStatus();
-			JOptionPane.showMessageDialog(frame, "Lưu As thành công!", "Thành công", JOptionPane.INFORMATION_MESSAGE);
+			JOptionPane.showMessageDialog(frame, "File saved successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
 		}
 		catch ( Exception ex )
 		{
 			ex.printStackTrace();
-			JOptionPane.showMessageDialog(frame, "Lưu thất bại:\n" + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+			JOptionPane.showMessageDialog(frame, "Save failed:\n" + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
@@ -482,8 +482,8 @@ public class WW_CSF_Editor
 		}
 
 		int r = JOptionPane.showConfirmDialog(	frame,
-												"Có thay đổi chưa được lưu sẽ bị mất.\nBạn có muốn tiếp tục?",
-												"Chưa lưu thay đổi",
+												"Unsaved changes will be lost.\nDo you want to continue?",
+												"Unsaved changes",
 												JOptionPane.OK_CANCEL_OPTION,
 												JOptionPane.WARNING_MESSAGE);
 
