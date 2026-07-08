@@ -1,0 +1,36 @@
+# WW-CSF-Editor
+
+A lightweight, open-source Java editor for Westwood CSF localization files.
+
+## Features
+
+* Open and view CSF files
+* Table-based string editor
+* Search and filter entries
+* Export to JSON
+* Import from JSON
+* Save changes back to CSF
+
+## Supported Formats
+
+| Version | Status      |
+| ------- | ----------- |
+| CSF v2  | ✅ Supported |
+| CSF v3  | 🚧 Planned  |
+
+## Supported Games
+
+* ✅ NOX
+* 🚧 Red Alert 2
+* 🚧 Yuri's Revenge
+* 🚧 Command & Conquer: Generals
+* 🚧 Zero Hour
+
+## Built With
+
+* Java
+* Swing
+
+## License
+
+Released under the MIT License.
