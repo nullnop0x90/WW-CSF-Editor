@@ -11,6 +11,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JTable;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 public final class JsonImporter
@@ -24,7 +25,7 @@ public final class JsonImporter
 	/**
 	 * Imports translations from a JSON file into the table model.
 	 *
-	 * @return the number of strings actually updated (0 if cancelled or on error).
+	 * @return the number of entries actually updated (0 if cancelled or on error).
 	 */
 	public static int importFile( JFrame parent, JTable table )
 	{
@@ -44,6 +45,9 @@ public final class JsonImporter
 		try
 		{
 			ObjectMapper mapper = new ObjectMapper();
+
+			// Bỏ qua các field lạ trong JSON (linh hoạt khi schema đổi) thay vì ném lỗi.
+			mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
 			ExportFile exportFile = mapper.readValue(file, ExportFile.class);
 
@@ -69,25 +73,41 @@ public final class JsonImporter
 					continue;
 				}
 
+				boolean changed = false;
+
+				// --- Bản dịch ---
+				// "" (rỗng / chỉ khoảng trắng) = chưa dịch -> giữ nguyên bản gốc,
+				// KHÔNG ghi đè. Bản dịch có nội dung được áp dụng NGUYÊN VĂN (không
+				// trim) để giữ khoảng trắng đầu/cuối có ý nghĩa.
 				String text = item.getTranslation();
 
-				// "" (rỗng / chỉ khoảng trắng) = chưa dịch -> giữ nguyên bản gốc,
-				// KHÔNG ghi đè. Chỉ áp dụng bản dịch có nội dung.
-				if ( text == null || text.trim().isEmpty() )
+				if ( text != null && !text.trim().isEmpty() )
 				{
-					continue;
+					row.getValue().setText(text);
+					changed = true;
 				}
 
-				// Áp dụng NGUYÊN VĂN (không trim) để giữ khoảng trắng đầu/cuối
-				// có ý nghĩa trong nhiều chuỗi HUD của game.
-				row.getValue().setText(text);
+				// --- Extra (audio/speech cue của khối WRTS) ---
+				// Chỉ áp dụng nếu là ASCII thuần: writeAscii() sẽ biến ký tự
+				// non-ASCII thành '?' làm hỏng tên cue, nên bỏ qua giá trị không
+				// hợp lệ thay vì ghi sai. Chỉ áp dụng khi thực sự khác giá trị cũ.
+				String extra = item.getExtra();
 
-				updated++;
+				if ( extra != null && isAscii(extra) && !extra.equals(row.getValue().getExtra()) )
+				{
+					row.getValue().setExtra(extra);
+					changed = true;
+				}
+
+				if ( changed )
+				{
+					updated++;
+				}
 			}
 
 			model.fireTableDataChanged();
 
-			JOptionPane.showMessageDialog(parent, "Imported " + updated + " translated strings.");
+			JOptionPane.showMessageDialog(parent, "Imported " + updated + " updated entries.");
 
 			return updated;
 
@@ -100,5 +120,20 @@ public final class JsonImporter
 
 			return 0;
 		}
+	}
+
+	/**
+	 * @return true nếu chuỗi chỉ gồm ký tự ASCII (0x00-0x7F).
+	 */
+	private static boolean isAscii( String s )
+	{
+		for ( int i = 0; i < s.length(); i++ )
+		{
+			if ( s.charAt(i) > 0x7F )
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 }

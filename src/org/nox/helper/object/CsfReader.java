@@ -25,7 +25,6 @@ public final class CsfReader
 
 		CsfHeader header = readHeader();
 
-		
 		file.setHeader(header);
 
 		for ( int i = 0; i < header.getLabelCount(); i++ )
@@ -40,7 +39,7 @@ public final class CsfReader
 				throw e;
 			}
 		}
-		
+
 		return file;
 	}
 
@@ -57,7 +56,6 @@ public final class CsfReader
 
 		if ( !magic.equals(CsfConstants.FILE_MAGIC_TEXT) )
 		{
-
 			throw new IllegalArgumentException("Invalid CSF header.");
 		}
 
@@ -65,7 +63,14 @@ public final class CsfReader
 
 		header.setVersion(reader.readIntLE());
 
-		header.setLabelCount(reader.readIntLE());
+		int labelCount = reader.readIntLE();
+
+		if ( labelCount < 0 )
+		{
+			throw new IllegalArgumentException("Corrupt CSF: negative label count (" + labelCount + ")");
+		}
+
+		header.setLabelCount(labelCount);
 
 		header.setStringCount(reader.readIntLE());
 
@@ -92,9 +97,17 @@ public final class CsfReader
 		}
 
 		int stringCount = reader.readIntLE();
+
+		if ( stringCount < 0 )
+		{
+			throw new IllegalArgumentException("Corrupt CSF: negative value count (" + stringCount + ")");
+		}
+
 		int labelLength = reader.readIntLE();
-		
-		String id = reader.readAscii(labelLength);		
+
+		requireAvailable(labelLength, 1, "label name length");
+
+		String id = reader.readAscii(labelLength);
 
 		CsfLabel label = new CsfLabel();
 
@@ -117,7 +130,7 @@ public final class CsfReader
 	private CsfValue readValue()
 	{
 		String magic = reader.readAscii(4);
-		
+
 		boolean hasExtra;
 
 		if ( magic.equalsIgnoreCase(CsfConstants.STRING_MAGIC_TEXT) )
@@ -154,14 +167,9 @@ public final class CsfReader
 		{
 			int extraLength = reader.readIntLE();
 
-			byte[] extra = reader.readBytes(extraLength);
+			requireAvailable(extraLength, 1, "extra value length");
 
-			/*
-			 * for ( byte b : extra )
-			 * {
-			 * System.out.printf("%02X ", b);
-			 * }
-			 */
+			byte[] extra = reader.readBytes(extraLength);
 
 			value.setExtra(new String(extra, StandardCharsets.US_ASCII));
 		}
@@ -179,6 +187,8 @@ public final class CsfReader
 	private String readEncodedUnicode( int charCount )
 	{
 
+		requireAvailable(charCount, 2, "string length");
+
 		byte[] bytes = reader.readBytes(charCount * 2);
 
 		for ( int i = 0; i < bytes.length; i++ )
@@ -189,6 +199,32 @@ public final class CsfReader
 		}
 
 		return new String(bytes, StandardCharsets.UTF_16LE);
+	}
+
+	// ==========================================================
+	// Validation
+	// ==========================================================
+
+	/**
+	 * Kiểm tra một trường độ dài/số lượng đọc từ file có hợp lệ không, để file
+	 * hỏng / sai định dạng báo lỗi rõ ràng thay vì tràn số nguyên (charCount*2)
+	 * hoặc đọc lệch stream. {@code count} âm hoặc vượt quá số byte còn lại đều
+	 * bị từ chối. Tính bằng {@code long} để không tràn khi nhân với elementSize.
+	 */
+	private void requireAvailable( int count, int elementSize, String what )
+	{
+		if ( count < 0 )
+		{
+			throw new IllegalArgumentException("Corrupt CSF: negative " + what + " (" + count + ")");
+		}
+
+		long needed = (long) count * elementSize;
+
+		if ( needed > reader.remaining() )
+		{
+			throw new IllegalArgumentException(
+					"Corrupt CSF: " + what + " (" + count + ") exceeds remaining bytes (" + reader.remaining() + ")");
+		}
 	}
 
 }
