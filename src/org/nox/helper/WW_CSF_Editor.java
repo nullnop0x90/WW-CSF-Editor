@@ -151,7 +151,7 @@ public class WW_CSF_Editor
 		JMenu menuHelp = new JMenu("Help");
 		JMenuItem aboutItem = new JMenuItem("About");
 		aboutItem.setIcon(new ImageIcon(getClass().getResource("/icons/logo16.png")));
-		aboutItem.addActionListener(e -> JOptionPane.showMessageDialog(frame, "NOX Translate Helper\nVersion 1.0"));
+		aboutItem.addActionListener(e -> JOptionPane.showMessageDialog(frame, "WestWood Compressed String File Helper\nVersion 1.0"));
 		menuHelp.add(aboutItem);
 
 		menuBar.add(menuFile);
