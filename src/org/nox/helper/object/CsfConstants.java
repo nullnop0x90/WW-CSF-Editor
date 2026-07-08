@@ -5,8 +5,8 @@ package org.nox.helper.object;
  *
  * The 4-byte block markers are stored on disk in reversed byte order (the
  * logical FourCC 'CSF ' appears as " FSC", etc). NOX (v2) uses the mixed/lower
- * case value markers " rtS"/"WrtS"; Command &amp; Conquer (v3) uses the upper
- * case " RTS"/"WRTS". {@link CsfReader} compares the value markers
+ * case value markers " rtS"/"WrtS"; Command & Conquer (v3) uses the upper case
+ * " RTS"/"WRTS". {@link CsfReader} compares the value markers
  * case-insensitively, so both are accepted.
  */
 public final class CsfConstants
@@ -40,12 +40,12 @@ public final class CsfConstants
 	/** NOX. */
 	public static final int VERSION_2 = 2;
 
-	/** Command &amp; Conquer (Tiberian Sun, RA2/YR, Generals/ZH, BFME). */
+	/** Command & Conquer (Tiberian Sun, RA2/YR, Generals/ZH, BFME). */
 	public static final int VERSION_3 = 3;
 
 	/**
-	 * v2 (NOX) và v3 (C&amp;C) có layout nhị phân GIỐNG HỆT nhau; chỉ khác giá
-	 * trị version trong header và case (hoa/thường) của marker giá trị.
+	 * v2 (NOX) and v3 (C&C) have an identical binary layout; only the header
+	 * version value and the case of the value markers differ.
 	 */
 	public static boolean isSupportedVersion( int version )
 	{

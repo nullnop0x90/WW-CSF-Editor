@@ -115,7 +115,7 @@ public class WW_CSF_Editor
 
 		frame.setBounds(xPosition, yPosition, width, height);
 
-		// Hỏi lưu trước khi đóng nếu còn thay đổi chưa lưu.
+		// Ask to save before closing if there are unsaved changes.
 		frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
 		frame.addWindowListener(new WindowAdapter()
 		{
@@ -211,8 +211,8 @@ public class WW_CSF_Editor
 		table.setFillsViewportHeight(true);
 		table.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
 
-		// Đánh dấu "chưa lưu" khi người dùng sửa 1 ô (chỉ cột Translation phát
-		// sự kiện UPDATE theo cột cụ thể; clear()/import phát ALL_COLUMNS -> bỏ qua).
+		// Mark as dirty when the user edits a cell (only the Translation column
+		// fires a column-specific UPDATE; clear()/import fire ALL_COLUMNS -> ignored).
 		table.getModel().addTableModelListener(e ->
 		{
 			if ( e.getType() == TableModelEvent.UPDATE && e.getColumn() != TableModelEvent.ALL_COLUMNS )
@@ -243,7 +243,7 @@ public class WW_CSF_Editor
 	@SuppressWarnings("unchecked")
 	private void filterTable( String text )
 	{
-		// Tái sử dụng sorter sẵn có (giữ trạng thái sort của người dùng), chỉ đổi filter.
+		// Reuse the existing sorter (keeps the user's sort state); only change the filter.
 		TableRowSorter<CsfTableModel> sorter = (TableRowSorter<CsfTableModel>) table.getRowSorter();
 
 		if ( sorter == null )
@@ -258,8 +258,8 @@ public class WW_CSF_Editor
 		}
 		else
 		{
-			// Tìm kiếm literal, không phân biệt hoa/thường. Pattern.quote để các
-			// ký tự đặc biệt của regex như ( [ \ * + ? không gây PatternSyntaxException.
+			// Literal, case-insensitive search. Pattern.quote so regex metacharacters
+			// like ( [ \ * + ? do not throw a PatternSyntaxException.
 			sorter.setRowFilter(RowFilter.regexFilter("(?i)" + java.util.regex.Pattern.quote(text)));
 		}
 	}
@@ -272,7 +272,7 @@ public class WW_CSF_Editor
 
 	private CsfFile csf;
 
-	/** Có thay đổi chưa được lưu hay không. */
+	/** Whether there are unsaved changes. */
 	private boolean dirty = false;
 
 	private void exportJson()
@@ -320,7 +320,7 @@ public class WW_CSF_Editor
 			byte[] bytes = Files.readAllBytes(chosen.toPath());
 
 			CsfReader reader = new CsfReader(bytes);
-			CsfFile loaded = reader.read(); // ném ngoại lệ TRƯỚC khi ta xoá bảng hiện tại
+			CsfFile loaded = reader.read(); // throws BEFORE we clear the current table
 
 			CsfTableModel model = (CsfTableModel) table.getModel();
 			model.clear();
@@ -345,8 +345,8 @@ public class WW_CSF_Editor
 		}
 		catch ( Exception e )
 		{
-			// CsfReader ném RuntimeException (magic sai, EOF...) không phải IOException,
-			// nên phải bắt rộng và báo cho người dùng thay vì im lặng.
+			// CsfReader throws RuntimeExceptions (bad magic, EOF...), not IOException,
+			// so catch broadly and inform the user instead of failing silently.
 			e.printStackTrace();
 			JOptionPane.showMessageDialog(	frame,
 											"Không thể mở file (không phải CSF hợp lệ hoặc file bị lỗi):\n" + e.getMessage(),
@@ -433,8 +433,8 @@ public class WW_CSF_Editor
 		int total = model.getRows().size();
 		int translated = 0;
 
-		// So sánh văn bản hiện tại với bản gốc (lưu trên CsfTableRow) để đếm số
-		// chuỗi đã được dịch/chỉnh sửa.
+		// Compare the current text with the original (stored on CsfTableRow) to
+		// count how many strings have been translated/edited.
 		for ( CsfTableRow r : model.getRows() )
 		{
 			String cur = r.getValue().getText();
@@ -448,7 +448,7 @@ public class WW_CSF_Editor
 	}
 
 	// ------------------------------------------------------------------------
-	// Dirty-state / tiêu đề cửa sổ
+	// Dirty state / window title
 	// ------------------------------------------------------------------------
 
 	private void setDirty( boolean value )
@@ -472,7 +472,7 @@ public class WW_CSF_Editor
 	}
 
 	/**
-	 * @return true nếu có thể tiếp tục (không có thay đổi, hoặc người dùng đồng ý bỏ).
+	 * @return true if it is OK to proceed (no changes, or the user agreed to discard).
 	 */
 	private boolean confirmDiscardIfDirty()
 	{

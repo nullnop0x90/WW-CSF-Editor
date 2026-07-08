@@ -22,7 +22,7 @@ public class CsfTableRow
 		this.value = value;
 		this.index = index;
 
-		// Lưu bản gốc
+		// Keep the original text
 		this.originalText = value.getText();
 	}
 

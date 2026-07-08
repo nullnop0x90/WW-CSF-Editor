@@ -18,9 +18,10 @@ public final class CsfValue
 	private String extra;
 
 	/**
-	 * Marker gốc 4 ký tự đọc từ file: " rtS"/"WrtS" cho NOX (v2, chữ thường),
-	 * " RTS"/"WRTS" cho Command &amp; Conquer (v3, chữ HOA). Được giữ lại để ghi
-	 * ra byte-identical bất kể phiên bản. Null nếu value được tạo mới.
+	 * The exact 4-char block marker as read from the file: " rtS"/"WrtS" for
+	 * NOX (v2, lower case), " RTS"/"WRTS" for Command & Conquer (v3, upper
+	 * case). Preserved so the file can be written back byte-for-byte regardless
+	 * of version. Null for values created from scratch.
 	 */
 	private String rawMarker;
 
@@ -42,8 +43,9 @@ public final class CsfValue
 	/**
 	 * Write one RTS/WRTS block.
 	 *
-	 * Marker gốc (hoa/thường) được giữ nguyên để round-trip byte-identical cho
-	 * cả CSF v2 (NOX) lẫn v3 (C&amp;C). Value tạo mới thì dùng marker chuẩn.
+	 * The original marker case is preserved so both CSF v2 (NOX) and v3 (C&C)
+	 * round-trip byte-identically; values created from scratch use the
+	 * canonical marker.
 	 */
 	public void write( BinaryWriter writer )
 	{
@@ -65,7 +67,7 @@ public final class CsfValue
 	}
 
 	/**
-	 * Westwood CSF UTF16 encoding: mỗi byte XOR 0xFF.
+	 * Westwood CSF UTF-16 encoding: every byte XOR 0xFF.
 	 */
 	private static byte[] encodeXorUtf16( String text )
 	{

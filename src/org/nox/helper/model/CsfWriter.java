@@ -56,9 +56,10 @@ public final class CsfWriter
 	}
 
 	/**
-	 * Ghi an toàn: xuất ra file tạm cùng thư mục rồi thay thế nguyên tử (atomic move).
-	 * Nếu quá trình ghi bị gián đoạn (mất điện, lỗi I/O), file gốc không bị cắt cụt /
-	 * hỏng vì nó chỉ bị thay thế khi file tạm đã được ghi xong hoàn toàn.
+	 * Writes safely: emit to a temp file in the same directory, then replace
+	 * the target with an atomic move. If the write is interrupted (power loss,
+	 * I/O error) the original file is not truncated/corrupted, because it is
+	 * only replaced once the temp file has been fully written.
 	 */
 	private static void writeAtomically( Path outputPath, byte[] data ) throws IOException
 	{
@@ -77,7 +78,7 @@ public final class CsfWriter
 			}
 			catch ( java.nio.file.AtomicMoveNotSupportedException ex )
 			{
-				// Một số hệ thống file không hỗ trợ atomic move -> fallback move thường.
+				// Some file systems do not support atomic move -> fall back to a plain move.
 				Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
 			}
 		}

@@ -46,7 +46,7 @@ public final class JsonImporter
 		{
 			ObjectMapper mapper = new ObjectMapper();
 
-			// Bỏ qua các field lạ trong JSON (linh hoạt khi schema đổi) thay vì ném lỗi.
+			// Ignore unknown JSON fields (tolerant of schema changes) instead of failing.
 			mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
 			ExportFile exportFile = mapper.readValue(file, ExportFile.class);
@@ -75,10 +75,11 @@ public final class JsonImporter
 
 				boolean changed = false;
 
-				// --- Bản dịch ---
-				// "" (rỗng / chỉ khoảng trắng) = chưa dịch -> giữ nguyên bản gốc,
-				// KHÔNG ghi đè. Bản dịch có nội dung được áp dụng NGUYÊN VĂN (không
-				// trim) để giữ khoảng trắng đầu/cuối có ý nghĩa.
+				// --- Translation ---
+				// An empty (or whitespace-only) translation means "not translated"
+				// -> keep the original, do NOT overwrite. A non-empty translation is
+				// applied verbatim (no trim) to preserve meaningful leading/trailing
+				// spaces.
 				String text = item.getTranslation();
 
 				if ( text != null && !text.trim().isEmpty() )
@@ -87,10 +88,11 @@ public final class JsonImporter
 					changed = true;
 				}
 
-				// --- Extra (audio/speech cue của khối WRTS) ---
-				// Chỉ áp dụng nếu là ASCII thuần: writeAscii() sẽ biến ký tự
-				// non-ASCII thành '?' làm hỏng tên cue, nên bỏ qua giá trị không
-				// hợp lệ thay vì ghi sai. Chỉ áp dụng khi thực sự khác giá trị cũ.
+				// --- Extra (audio/speech cue of a WRTS block) ---
+				// Only applied when pure ASCII: writeAscii() would turn a non-ASCII
+				// char into '?' and corrupt the cue name, so an invalid value is
+				// skipped rather than written wrong. Only applied when it actually
+				// differs from the current value.
 				String extra = item.getExtra();
 
 				if ( extra != null && isAscii(extra) && !extra.equals(row.getValue().getExtra()) )
@@ -123,7 +125,7 @@ public final class JsonImporter
 	}
 
 	/**
-	 * @return true nếu chuỗi chỉ gồm ký tự ASCII (0x00-0x7F).
+	 * @return true if the string contains only ASCII characters (0x00-0x7F).
 	 */
 	private static boolean isAscii( String s )
 	{

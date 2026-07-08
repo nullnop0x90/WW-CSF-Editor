@@ -155,8 +155,8 @@ public final class CsfReader
 
 		CsfValue value = new CsfValue();
 
-		// Giữ nguyên 4 byte marker gốc (thường cho v2 NOX, HOA cho v3 C&C) để
-		// ghi lại byte-identical.
+		// Preserve the exact 4-byte marker (lower case for NOX v2, upper case
+		// for C&C v3) so it can be written back byte-identically.
 		value.setRawMarker(magic);
 
 		String text = readEncodedUnicode(length);
@@ -206,10 +206,11 @@ public final class CsfReader
 	// ==========================================================
 
 	/**
-	 * Kiểm tra một trường độ dài/số lượng đọc từ file có hợp lệ không, để file
-	 * hỏng / sai định dạng báo lỗi rõ ràng thay vì tràn số nguyên (charCount*2)
-	 * hoặc đọc lệch stream. {@code count} âm hoặc vượt quá số byte còn lại đều
-	 * bị từ chối. Tính bằng {@code long} để không tràn khi nhân với elementSize.
+	 * Validates a length/count field read from the file so a corrupt or
+	 * malformed file fails with a clear message instead of overflowing an int
+	 * (charCount*2) or desyncing the stream. A negative {@code count}, or one
+	 * that exceeds the remaining bytes, is rejected. The check is done in
+	 * {@code long} so the multiply by elementSize cannot overflow.
 	 */
 	private void requireAvailable( int count, int elementSize, String what )
 	{
