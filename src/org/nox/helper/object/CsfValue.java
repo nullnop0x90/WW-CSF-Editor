@@ -55,10 +55,11 @@ public final class CsfValue
 
 		if ( magic.equals("WRTS") )
 		{
-
+			// int extraLength = reader.readIntLE();
+			// value.extra = decodeXorUtf16(reader.readBytes(extraLength * 2));
+			
 			int extraLength = reader.readIntLE();
-
-			value.extra = decodeXorUtf16(reader.readBytes(extraLength * 2));
+			value.extra = reader.readAscii(extraLength);
 		}
 
 		return value;
@@ -69,29 +70,22 @@ public final class CsfValue
 	 */
 	public void write( BinaryWriter writer )
 	{
-
 		if ( extra == null )
 		{
-
 			writer.writeAscii(CsfConstants.STRING_MAGIC_TEXT);
-
 			writer.writeIntLE(text.length());
-
 			writer.writeBytes(encodeXorUtf16(text));
-
 		}
 		else
 		{
-
-			writer.writeAscii("WRTS");
-
+			// writer.writeAscii("WRTS");
+			writer.writeAscii(CsfConstants.STRING_EXTRA_MAGIC_TEXT);
 			writer.writeIntLE(text.length());
-
 			writer.writeBytes(encodeXorUtf16(text));
-
+			// writer.writeIntLE(extra.length());
+			// writer.writeBytes(encodeXorUtf16(extra));
 			writer.writeIntLE(extra.length());
-
-			writer.writeBytes(encodeXorUtf16(extra));
+			writer.writeAscii(extra);
 		}
 	}
 

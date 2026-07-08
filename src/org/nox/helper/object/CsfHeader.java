@@ -18,7 +18,6 @@ package org.nox.helper.object;
  */
 public final class CsfHeader
 {
-
 	public static final int HEADER_SIZE = 24;
 
 	private String magic;
@@ -42,9 +41,7 @@ public final class CsfHeader
 	 */
 	public static CsfHeader read( BinaryReader reader )
 	{
-
 		CsfHeader header = new CsfHeader();
-
 		header.magic = reader.readAscii(4);
 
 		if ( !CsfConstants.FILE_MAGIC_TEXT.equals(header.magic) )
@@ -53,13 +50,9 @@ public final class CsfHeader
 		}
 
 		header.version = reader.readIntLE();
-
 		header.labelCount = reader.readIntLE();
-
 		header.stringCount = reader.readIntLE();
-
 		header.reserved1 = reader.readIntLE();
-
 		header.reserved2 = reader.readIntLE();
 
 		return header;
@@ -70,23 +63,16 @@ public final class CsfHeader
 	 */
 	public void write( BinaryWriter writer )
 	{
-
 		writer.writeAscii(magic);
-
 		writer.writeIntLE(version);
-
 		writer.writeIntLE(labelCount);
-
 		writer.writeIntLE(stringCount);
-
 		writer.writeIntLE(reserved1);
-
 		writer.writeIntLE(reserved2);
 	}
 
 	public boolean isSupportedVersion()
 	{
-
 		return version == CsfConstants.VERSION;
 	}
 
