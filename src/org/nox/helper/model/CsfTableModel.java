@@ -16,9 +16,10 @@ public class CsfTableModel extends AbstractTableModel
 	public static final int COL_INDEX = 2;
 	public static final int COL_ORIGINAL = 3;
 	public static final int COL_TRANSLATION = 4;
-	public static final int COL_EXTRA = 5;
+	public static final int COL_STATUS = 5;
+	public static final int COL_EXTRA = 6;
 
-	private static final String[] COLUMN_NAMES = { "#", "ID", "Index", "Original", "Translation", "Extra" };
+	private static final String[] COLUMN_NAMES = { "#", "ID", "Index", "Original", "Translation", "Status", "Extra" };
 
 	@Override
 	public int getRowCount()
@@ -39,6 +40,19 @@ public class CsfTableModel extends AbstractTableModel
 	}
 
 	@Override
+	public Class<?> getColumnClass( int column )
+	{
+		// Typed classes so the row sorter orders numbers numerically and the
+		// Status column groups by real boolean value (not by "true"/"false").
+		return switch ( column )
+		{
+			case COL_ROW, COL_INDEX -> Integer.class;
+			case COL_STATUS -> Boolean.class;
+			default -> String.class;
+		};
+	}
+
+	@Override
 	public Object getValueAt( int row, int col )
 	{
 		CsfTableRow r = rows.get(row);
@@ -50,9 +64,20 @@ public class CsfTableModel extends AbstractTableModel
 			case COL_INDEX -> r.getIndex();
 			case COL_ORIGINAL -> r.getOriginalText();
 			case COL_TRANSLATION -> r.getValue().getText();
+			case COL_STATUS -> isTranslated(r);
 			case COL_EXTRA -> r.getValue().getExtra();
 			default -> null;
 		};
+	}
+
+	/**
+	 * A row counts as translated when its current text differs from the
+	 * original source text.
+	 */
+	public static boolean isTranslated( CsfTableRow r )
+	{
+		String current = r.getValue().getText();
+		return current != null && !current.equals(r.getOriginalText());
 	}
 
 	@Override
@@ -67,7 +92,11 @@ public class CsfTableModel extends AbstractTableModel
 		if ( column == COL_TRANSLATION )
 		{
 			rows.get(row).getValue().setText(value == null ? "" : value.toString());
-			fireTableCellUpdated(row, column);
+
+			fireTableCellUpdated(row, COL_TRANSLATION);
+
+			// Refresh the status indicator in the same row.
+			fireTableCellUpdated(row, COL_STATUS);
 		}
 	}
 

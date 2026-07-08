@@ -33,6 +33,7 @@ import org.nox.helper.model.CsfTableRow;
 import org.nox.helper.model.CsfWriter;
 import org.nox.helper.model.JsonExporter;
 import org.nox.helper.model.JsonImporter;
+import org.nox.helper.model.StatusCellRenderer;
 import org.nox.helper.object.CsfFile;
 import org.nox.helper.object.CsfLabel;
 import org.nox.helper.object.CsfReader;
@@ -211,11 +212,12 @@ public class WW_CSF_Editor
 		table.setFillsViewportHeight(true);
 		table.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
 
-		// Mark as dirty when the user edits a cell (only the Translation column
-		// fires a column-specific UPDATE; clear()/import fire ALL_COLUMNS -> ignored).
+		// Mark as dirty + refresh stats when the user edits a Translation cell.
+		// (setValueAt also fires a COL_STATUS event for repaint; clear()/import
+		// fire ALL_COLUMNS and addRow fires INSERT -- all ignored here.)
 		table.getModel().addTableModelListener(e ->
 		{
-			if ( e.getType() == TableModelEvent.UPDATE && e.getColumn() != TableModelEvent.ALL_COLUMNS )
+			if ( e.getType() == TableModelEvent.UPDATE && e.getColumn() == CsfTableModel.COL_TRANSLATION )
 			{
 				setDirty(true);
 				updateStatus();
@@ -227,6 +229,12 @@ public class WW_CSF_Editor
 		table.getColumnModel().getColumn(CsfTableModel.COL_INDEX).setPreferredWidth(20);
 		table.getColumnModel().getColumn(CsfTableModel.COL_ORIGINAL).setPreferredWidth(450);
 		table.getColumnModel().getColumn(CsfTableModel.COL_TRANSLATION).setPreferredWidth(450);
+
+		// Status column: a small green (translated) / red (not translated) circle.
+		table.getColumnModel().getColumn(CsfTableModel.COL_STATUS).setPreferredWidth(60);
+		table.getColumnModel().getColumn(CsfTableModel.COL_STATUS).setMinWidth(48);
+		table.getColumnModel().getColumn(CsfTableModel.COL_STATUS).setMaxWidth(90);
+		table.getColumnModel().getColumn(CsfTableModel.COL_STATUS).setCellRenderer(new StatusCellRenderer());
 		table.getColumnModel().getColumn(CsfTableModel.COL_EXTRA).setPreferredWidth(80);
 
 		scrollPane.setViewportView(table);
@@ -260,7 +268,11 @@ public class WW_CSF_Editor
 		{
 			// Literal, case-insensitive search. Pattern.quote so regex metacharacters
 			// like ( [ \ * + ? do not throw a PatternSyntaxException.
-			sorter.setRowFilter(RowFilter.regexFilter("(?i)" + java.util.regex.Pattern.quote(text)));
+			// Search the text columns only; the Status column is a boolean and would
+			// otherwise let "true"/"false" match arbitrary queries.
+			sorter.setRowFilter(RowFilter.regexFilter("(?i)" + java.util.regex.Pattern.quote(text),
+					CsfTableModel.COL_ROW, CsfTableModel.COL_ID, CsfTableModel.COL_INDEX,
+					CsfTableModel.COL_ORIGINAL, CsfTableModel.COL_TRANSLATION, CsfTableModel.COL_EXTRA));
 		}
 	}
 
@@ -433,12 +445,11 @@ public class WW_CSF_Editor
 		int total = model.getRows().size();
 		int translated = 0;
 
-		// Compare the current text with the original (stored on CsfTableRow) to
-		// count how many strings have been translated/edited.
+		// Count rows whose translation differs from the source -- the same rule
+		// the Status column uses (CsfTableModel.isTranslated).
 		for ( CsfTableRow r : model.getRows() )
 		{
-			String cur = r.getValue().getText();
-			if ( cur != null && !cur.equals(r.getOriginalText()) )
+			if ( CsfTableModel.isTranslated(r) )
 			{
 				translated++;
 			}
