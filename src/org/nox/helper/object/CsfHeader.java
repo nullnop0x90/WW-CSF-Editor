@@ -73,7 +73,7 @@ public final class CsfHeader
 
 	public boolean isSupportedVersion()
 	{
-		return version == CsfConstants.VERSION;
+		return CsfConstants.isSupportedVersion(version);
 	}
 
 	// ------------------------------------------------------------------------

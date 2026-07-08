@@ -444,7 +444,7 @@ public class WW_CSF_Editor
 			}
 		}
 
-		statusLabel.setText(String.format(" Total: %d strings | Translated: %d", total, translated));
+		statusLabel.setText(String.format(" CSF v%d  |  Total: %d strings  |  Translated: %d", (csf.getHeader() != null ? csf.getHeader().getVersion() : 0), total, translated));
 	}
 
 	// ------------------------------------------------------------------------

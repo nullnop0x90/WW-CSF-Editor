@@ -120,13 +120,13 @@ public final class CsfReader
 		
 		boolean hasExtra;
 
-		if ( magic.equals(CsfConstants.STRING_MAGIC_TEXT) )
+		if ( magic.equalsIgnoreCase(CsfConstants.STRING_MAGIC_TEXT) )
 		{
 
 			hasExtra = false;
 
 		}
-		else if ( magic.equals(CsfConstants.STRING_EXTRA_MAGIC_TEXT) )
+		else if ( magic.equalsIgnoreCase(CsfConstants.STRING_EXTRA_MAGIC_TEXT) )
 		{
 
 			hasExtra = true;
@@ -141,6 +141,10 @@ public final class CsfReader
 		int length = reader.readIntLE();
 
 		CsfValue value = new CsfValue();
+
+		// Giữ nguyên 4 byte marker gốc (thường cho v2 NOX, HOA cho v3 C&C) để
+		// ghi lại byte-identical.
+		value.setRawMarker(magic);
 
 		String text = readEncodedUnicode(length);
 

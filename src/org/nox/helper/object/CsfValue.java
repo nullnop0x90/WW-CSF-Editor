@@ -17,6 +17,13 @@ public final class CsfValue
 	 */
 	private String extra;
 
+	/**
+	 * Marker gốc 4 ký tự đọc từ file: " rtS"/"WrtS" cho NOX (v2, chữ thường),
+	 * " RTS"/"WRTS" cho Command &amp; Conquer (v3, chữ HOA). Được giữ lại để ghi
+	 * ra byte-identical bất kể phiên bản. Null nếu value được tạo mới.
+	 */
+	private String rawMarker;
+
 	public CsfValue()
 	{
 	}
@@ -40,7 +47,7 @@ public final class CsfValue
 
 		String magic = reader.readAscii(4);
 
-		if ( !magic.equals(CsfConstants.STRING_MAGIC_TEXT) && !magic.equals(CsfConstants.STRING_EXTRA_MAGIC_TEXT) )
+		if ( !magic.equalsIgnoreCase(CsfConstants.STRING_MAGIC_TEXT) && !magic.equalsIgnoreCase(CsfConstants.STRING_EXTRA_MAGIC_TEXT) )
 		{
 			throw new IllegalArgumentException("Invalid string block : " + magic);
 		}
@@ -53,11 +60,10 @@ public final class CsfValue
 
 		value.text = text;
 
-		if ( magic.equals("WRTS") )
+		value.rawMarker = magic;
+
+		if ( magic.equalsIgnoreCase(CsfConstants.STRING_EXTRA_MAGIC_TEXT) )
 		{
-			// int extraLength = reader.readIntLE();
-			// value.extra = decodeXorUtf16(reader.readBytes(extraLength * 2));
-			
 			int extraLength = reader.readIntLE();
 			value.extra = reader.readAscii(extraLength);
 		}
@@ -66,24 +72,25 @@ public final class CsfValue
 	}
 
 	/**
-	 * Write one RTS block.
+	 * Write one RTS/WRTS block.
+	 *
+	 * Marker gốc (hoa/thường) được giữ nguyên để round-trip byte-identical cho
+	 * cả CSF v2 (NOX) lẫn v3 (C&amp;C). Value tạo mới thì dùng marker chuẩn.
 	 */
 	public void write( BinaryWriter writer )
 	{
-		if ( extra == null )
+		boolean hasExtra = extra != null;
+
+		String marker = rawMarker != null
+				? rawMarker
+				: (hasExtra ? CsfConstants.STRING_EXTRA_MAGIC_TEXT : CsfConstants.STRING_MAGIC_TEXT);
+
+		writer.writeAscii(marker);
+		writer.writeIntLE(text.length());
+		writer.writeBytes(encodeXorUtf16(text));
+
+		if ( hasExtra )
 		{
-			writer.writeAscii(CsfConstants.STRING_MAGIC_TEXT);
-			writer.writeIntLE(text.length());
-			writer.writeBytes(encodeXorUtf16(text));
-		}
-		else
-		{
-			// writer.writeAscii("WRTS");
-			writer.writeAscii(CsfConstants.STRING_EXTRA_MAGIC_TEXT);
-			writer.writeIntLE(text.length());
-			writer.writeBytes(encodeXorUtf16(text));
-			// writer.writeIntLE(extra.length());
-			// writer.writeBytes(encodeXorUtf16(extra));
 			writer.writeIntLE(extra.length());
 			writer.writeAscii(extra);
 		}
@@ -145,6 +152,16 @@ public final class CsfValue
 	public void setExtra( String extra )
 	{
 		this.extra = extra;
+	}
+
+	public String getRawMarker()
+	{
+		return rawMarker;
+	}
+
+	public void setRawMarker( String rawMarker )
+	{
+		this.rawMarker = rawMarker;
 	}
 
 }

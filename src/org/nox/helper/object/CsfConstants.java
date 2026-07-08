@@ -35,6 +35,21 @@ public final class CsfConstants
 	 * Supported CSF version.
 	 */
 	public static final int VERSION = 2;
+
+	/** NOX. */
+	public static final int VERSION_2 = 2;
+
+	/** Command &amp; Conquer (Tiberian Sun, RA2/YR, Generals/ZH, BFME). */
+	public static final int VERSION_3 = 3;
+
+	/**
+	 * v2 (NOX) và v3 (C&amp;C) có layout nhị phân GIỐNG HỆT nhau; chỉ khác giá
+	 * trị version trong header và case (hoa/thường) của marker giá trị.
+	 */
+	public static boolean isSupportedVersion( int version )
+	{
+		return version == VERSION_2 || version == VERSION_3;
+	}
 	// ------------------------------------------------------------------------
 	// Header
 	// ------------------------------------------------------------------------
