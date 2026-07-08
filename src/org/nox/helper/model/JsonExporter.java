@@ -52,9 +52,14 @@ public final class JsonExporter
 
 				item.setVariant(row.getIndex());
 
-				item.setOriginal(row.getValue().getText());
+				// original = văn bản gốc thật (không phải văn bản đang chỉnh),
+				// translation = bản dịch hiện tại nếu đã khác gốc, ngược lại "".
+				String original = row.getOriginalText();
+				String current = row.getValue().getText();
 
-				item.setTranslation("");
+				item.setOriginal(original);
+
+				item.setTranslation(current != null && !current.equals(original) ? current : "");
 
 				item.setExtra(row.getValue().getExtra());
 

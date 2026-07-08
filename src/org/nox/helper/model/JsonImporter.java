@@ -21,7 +21,12 @@ public final class JsonImporter
 
 	}
 
-	public static void importFile( JFrame parent, JTable table )
+	/**
+	 * Imports translations from a JSON file into the table model.
+	 *
+	 * @return the number of strings actually updated (0 if cancelled or on error).
+	 */
+	public static int importFile( JFrame parent, JTable table )
 	{
 		JFileChooser chooser = new JFileChooser();
 
@@ -31,7 +36,7 @@ public final class JsonImporter
 
 		if ( chooser.showOpenDialog(parent) != JFileChooser.APPROVE_OPTION )
 		{
-			return;
+			return 0;
 		}
 
 		File file = chooser.getSelectedFile();
@@ -66,18 +71,15 @@ public final class JsonImporter
 
 				String text = item.getTranslation();
 
-				if ( text == null )
+				// "" (rỗng / chỉ khoảng trắng) = chưa dịch -> giữ nguyên bản gốc,
+				// KHÔNG ghi đè. Chỉ áp dụng bản dịch có nội dung.
+				if ( text == null || text.trim().isEmpty() )
 				{
 					continue;
 				}
 
-				text = text.trim();
-
-				if ( text.isEmpty() )
-				{
-					continue;
-				}
-
+				// Áp dụng NGUYÊN VĂN (không trim) để giữ khoảng trắng đầu/cuối
+				// có ý nghĩa trong nhiều chuỗi HUD của game.
 				row.getValue().setText(text);
 
 				updated++;
@@ -87,12 +89,16 @@ public final class JsonImporter
 
 			JOptionPane.showMessageDialog(parent, "Imported " + updated + " translated strings.");
 
+			return updated;
+
 		}
 		catch ( IOException ex )
 		{
 			ex.printStackTrace();
 
 			JOptionPane.showMessageDialog(parent, ex.getMessage(), "Import failed", JOptionPane.ERROR_MESSAGE);
+
+			return 0;
 		}
 	}
 }

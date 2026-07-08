@@ -3,6 +3,7 @@ package org.nox.helper.model;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 
 import org.nox.helper.object.BinaryWriter;
 import org.nox.helper.object.CsfConstants;
@@ -51,7 +52,39 @@ public final class CsfWriter
 
 		byte[] data = writer.toByteArray();
 
-		Files.write(outputPath, data);
+		writeAtomically(outputPath, data);
+	}
+
+	/**
+	 * Ghi an toàn: xuất ra file tạm cùng thư mục rồi thay thế nguyên tử (atomic move).
+	 * Nếu quá trình ghi bị gián đoạn (mất điện, lỗi I/O), file gốc không bị cắt cụt /
+	 * hỏng vì nó chỉ bị thay thế khi file tạm đã được ghi xong hoàn toàn.
+	 */
+	private static void writeAtomically( Path outputPath, byte[] data ) throws IOException
+	{
+		Path target = outputPath.toAbsolutePath();
+		Path dir = target.getParent();
+
+		Path tmp = Files.createTempFile(dir, target.getFileName().toString() + ".", ".tmp");
+
+		try
+		{
+			Files.write(tmp, data);
+
+			try
+			{
+				Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			}
+			catch ( java.nio.file.AtomicMoveNotSupportedException ex )
+			{
+				// Một số hệ thống file không hỗ trợ atomic move -> fallback move thường.
+				Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+			}
+		}
+		finally
+		{
+			Files.deleteIfExists(tmp);
+		}
 	}
 
 	private static CsfHeader createDefaultHeader()

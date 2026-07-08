@@ -5,8 +5,9 @@ import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.Toolkit;
 import java.awt.event.KeyAdapter;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
-import java.io.IOException;
 import java.nio.file.Files;
 
 import javax.swing.ImageIcon;
@@ -23,6 +24,7 @@ import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.RowFilter;
 import javax.swing.UIManager;
+import javax.swing.event.TableModelEvent;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.table.TableRowSorter;
 
@@ -40,6 +42,8 @@ import com.formdev.flatlaf.themes.FlatMacLightLaf;
 
 public class WW_CSF_Editor
 {
+
+	private static final String APP_TITLE = "WestWood CSF Editor";
 
 	private JFrame frame;
 
@@ -92,7 +96,7 @@ public class WW_CSF_Editor
 		}
 
 		frame = new JFrame();
-		frame.setTitle("WestWood CSF Editor");
+		frame.setTitle(APP_TITLE);
 
 		ImageIcon icon = new ImageIcon(getClass().getResource("/icons/logo32.png"));
 		frame.setIconImage(icon.getImage());
@@ -110,7 +114,20 @@ public class WW_CSF_Editor
 		int yPosition = (screenHeight - height) / 2;
 
 		frame.setBounds(xPosition, yPosition, width, height);
-		frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+		// Hỏi lưu trước khi đóng nếu còn thay đổi chưa lưu.
+		frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+		frame.addWindowListener(new WindowAdapter()
+		{
+			@Override
+			public void windowClosing( WindowEvent e )
+			{
+				if ( confirmDiscardIfDirty() )
+				{
+					System.exit(0);
+				}
+			}
+		});
 
 		// menu bar
 		JMenuBar menuBar = new JMenuBar();
@@ -134,7 +151,13 @@ public class WW_CSF_Editor
 		itemImport.addActionListener(e -> importJson());
 		itemSave.addActionListener(e -> saveFile());
 		itemSaveAs.addActionListener(e -> saveAsFile());
-		itemExit.addActionListener(e -> System.exit(0));
+		itemExit.addActionListener(e ->
+		{
+			if ( confirmDiscardIfDirty() )
+			{
+				System.exit(0);
+			}
+		});
 
 		menuFile.add(itemOpen);
 		menuFile.addSeparator();
@@ -188,6 +211,17 @@ public class WW_CSF_Editor
 		table.setFillsViewportHeight(true);
 		table.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
 
+		// Đánh dấu "chưa lưu" khi người dùng sửa 1 ô (chỉ cột Translation phát
+		// sự kiện UPDATE theo cột cụ thể; clear()/import phát ALL_COLUMNS -> bỏ qua).
+		table.getModel().addTableModelListener(e ->
+		{
+			if ( e.getType() == TableModelEvent.UPDATE && e.getColumn() != TableModelEvent.ALL_COLUMNS )
+			{
+				setDirty(true);
+				updateStatus();
+			}
+		});
+
 		table.getColumnModel().getColumn(CsfTableModel.COL_ROW).setPreferredWidth(50);
 		table.getColumnModel().getColumn(CsfTableModel.COL_ID).setPreferredWidth(280);
 		table.getColumnModel().getColumn(CsfTableModel.COL_INDEX).setPreferredWidth(20);
@@ -206,11 +240,17 @@ public class WW_CSF_Editor
 		frame.getContentPane().add(statusPanel, BorderLayout.SOUTH);
 	}
 
+	@SuppressWarnings("unchecked")
 	private void filterTable( String text )
 	{
-		CsfTableModel model = (CsfTableModel) table.getModel();
-		TableRowSorter<CsfTableModel> sorter = new TableRowSorter<>(model);
-		table.setRowSorter(sorter);
+		// Tái sử dụng sorter sẵn có (giữ trạng thái sort của người dùng), chỉ đổi filter.
+		TableRowSorter<CsfTableModel> sorter = (TableRowSorter<CsfTableModel>) table.getRowSorter();
+
+		if ( sorter == null )
+		{
+			sorter = new TableRowSorter<>((CsfTableModel) table.getModel());
+			table.setRowSorter(sorter);
+		}
 
 		if ( text.isEmpty() )
 		{
@@ -218,17 +258,22 @@ public class WW_CSF_Editor
 		}
 		else
 		{
-			sorter.setRowFilter(RowFilter.regexFilter("(?i)" + text)); // không phân biệt hoa thường
+			// Tìm kiếm literal, không phân biệt hoa/thường. Pattern.quote để các
+			// ký tự đặc biệt của regex như ( [ \ * + ? không gây PatternSyntaxException.
+			sorter.setRowFilter(RowFilter.regexFilter("(?i)" + java.util.regex.Pattern.quote(text)));
 		}
 	}
-	
+
 	private File selectedFile = null;
 	private File lastFolder = new File(System.getProperty("user.home"));
 	private JTable table;
 	private javax.swing.JTextField searchField;
 	private javax.swing.JLabel statusLabel;
-	
+
 	private CsfFile csf;
+
+	/** Có thay đổi chưa được lưu hay không. */
+	private boolean dirty = false;
 
 	private void exportJson()
 	{
@@ -237,11 +282,23 @@ public class WW_CSF_Editor
 
 	private void importJson()
 	{
-		JsonImporter.importFile(frame, table);
+		int updated = JsonImporter.importFile(frame, table);
+
+		if ( updated > 0 )
+		{
+			setDirty(true);
+		}
+
+		updateStatus();
 	}
 
 	public void openFile()
 	{
+		if ( !confirmDiscardIfDirty() )
+		{
+			return;
+		}
+
 		JFileChooser chooser = new JFileChooser(lastFolder);
 		chooser.setDialogTitle("Open File");
 		chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
@@ -251,36 +308,50 @@ public class WW_CSF_Editor
 
 		int result = chooser.showOpenDialog(frame);
 
-		if ( result == JFileChooser.APPROVE_OPTION )
+		if ( result != JFileChooser.APPROVE_OPTION )
 		{
-			selectedFile = chooser.getSelectedFile();
-			lastFolder = selectedFile.getParentFile();
+			return;
+		}
 
-			byte[] bytes;
-			try
+		File chosen = chooser.getSelectedFile();
+
+		try
+		{
+			byte[] bytes = Files.readAllBytes(chosen.toPath());
+
+			CsfReader reader = new CsfReader(bytes);
+			CsfFile loaded = reader.read(); // ném ngoại lệ TRƯỚC khi ta xoá bảng hiện tại
+
+			CsfTableModel model = (CsfTableModel) table.getModel();
+			model.clear();
+
+			int rowNumber = 1;
+			for ( CsfLabel label : loaded.getLabels() )
 			{
-				bytes = Files.readAllBytes(selectedFile.toPath());
-				CsfReader reader = new CsfReader(bytes);
-				csf = reader.read();
-
-				CsfTableModel model = (CsfTableModel) table.getModel();
-				model.clear();
-				int rowNumber = 1;
-				for ( CsfLabel label : csf.getLabels() )
+				int index = 0;
+				for ( CsfValue value : label.getValues() )
 				{
-					int index = 0;
-					for ( CsfValue value : label.getValues() )
-					{
-						model.addRow(new CsfTableRow(rowNumber++, label, value, index));
-						index++;
-					}
+					model.addRow(new CsfTableRow(rowNumber++, label, value, index));
+					index++;
 				}
-				updateStatus();
 			}
-			catch ( IOException e )
-			{
-				e.printStackTrace();
-			}
+
+			csf = loaded;
+			selectedFile = chosen;
+			lastFolder = chosen.getParentFile();
+
+			setDirty(false);
+			updateStatus();
+		}
+		catch ( Exception e )
+		{
+			// CsfReader ném RuntimeException (magic sai, EOF...) không phải IOException,
+			// nên phải bắt rộng và báo cho người dùng thay vì im lặng.
+			e.printStackTrace();
+			JOptionPane.showMessageDialog(	frame,
+											"Không thể mở file (không phải CSF hợp lệ hoặc file bị lỗi):\n" + e.getMessage(),
+											"Lỗi mở file",
+											JOptionPane.ERROR_MESSAGE);
 		}
 	}
 
@@ -302,7 +373,8 @@ public class WW_CSF_Editor
 
 		try
 		{
-			org.nox.helper.model.CsfWriter.write(csf, selectedFile.toPath());
+			CsfWriter.write(csf, selectedFile.toPath());
+			setDirty(false);
 			updateStatus();
 			JOptionPane.showMessageDialog(frame, "Lưu file thành công!", "Thành công", JOptionPane.INFORMATION_MESSAGE);
 		}
@@ -312,41 +384,42 @@ public class WW_CSF_Editor
 			JOptionPane.showMessageDialog(frame, "Lưu thất bại:\n" + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
 		}
 	}
-	
+
 	private void saveAsFile()
 	{
-	    if (csf == null) 
-	    {
-	        JOptionPane.showMessageDialog(frame, "Chưa có dữ liệu để lưu!", "Lưu As", JOptionPane.WARNING_MESSAGE);
-	        return;
-	    }
+		if ( csf == null )
+		{
+			JOptionPane.showMessageDialog(frame, "Chưa có dữ liệu để lưu!", "Lưu As", JOptionPane.WARNING_MESSAGE);
+			return;
+		}
 
-	    JFileChooser chooser = new JFileChooser(lastFolder);
-	    chooser.setDialogTitle("Save As");
-	    chooser.setFileFilter(new FileNameExtensionFilter("Compressed String File (*.csf)", "csf"));
+		JFileChooser chooser = new JFileChooser(lastFolder);
+		chooser.setDialogTitle("Save As");
+		chooser.setFileFilter(new FileNameExtensionFilter("Compressed String File (*.csf)", "csf"));
 
-	    if (chooser.showSaveDialog(frame) != JFileChooser.APPROVE_OPTION)
-	        return;
+		if ( chooser.showSaveDialog(frame) != JFileChooser.APPROVE_OPTION )
+			return;
 
-	    File file = chooser.getSelectedFile();
-	    if (!file.getName().toLowerCase().endsWith(".csf"))
-	        file = new File(file.getAbsolutePath() + ".csf");
+		File file = chooser.getSelectedFile();
+		if ( !file.getName().toLowerCase().endsWith(".csf") )
+			file = new File(file.getAbsolutePath() + ".csf");
 
-	    try
-	    {
-	        org.nox.helper.model.CsfWriter.write(csf, file.toPath());
-	        selectedFile = file;
-	        lastFolder = file.getParentFile();
-	        updateStatus();
-	        JOptionPane.showMessageDialog(frame, "Lưu As thành công!", "Thành công", JOptionPane.INFORMATION_MESSAGE);
-	    }
-	    catch (Exception ex)
-	    {
-	        ex.printStackTrace();
-	        JOptionPane.showMessageDialog(frame, "Lưu thất bại:\n" + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
-	    }
+		try
+		{
+			CsfWriter.write(csf, file.toPath());
+			selectedFile = file;
+			lastFolder = file.getParentFile();
+			setDirty(false);
+			updateStatus();
+			JOptionPane.showMessageDialog(frame, "Lưu As thành công!", "Thành công", JOptionPane.INFORMATION_MESSAGE);
+		}
+		catch ( Exception ex )
+		{
+			ex.printStackTrace();
+			JOptionPane.showMessageDialog(frame, "Lưu thất bại:\n" + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+		}
 	}
-	
+
 	private void updateStatus()
 	{
 		if ( csf == null )
@@ -355,19 +428,65 @@ public class WW_CSF_Editor
 			return;
 		}
 
-		int total = csf.getStringCount();
+		CsfTableModel model = (CsfTableModel) table.getModel();
+
+		int total = model.getRows().size();
 		int translated = 0;
 
-		for ( CsfLabel label : csf.getLabels() )
+		// So sánh văn bản hiện tại với bản gốc (lưu trên CsfTableRow) để đếm số
+		// chuỗi đã được dịch/chỉnh sửa.
+		for ( CsfTableRow r : model.getRows() )
 		{
-			for ( CsfValue value : label.getValues() )
+			String cur = r.getValue().getText();
+			if ( cur != null && !cur.equals(r.getOriginalText()) )
 			{
-				String txt = value.getText();
-				if ( txt != null && !txt.trim().isEmpty() && !txt.equals(value.getText()) ) // so sánh với original nếu cần
-					translated++;
+				translated++;
 			}
 		}
 
 		statusLabel.setText(String.format(" Total: %d strings | Translated: %d", total, translated));
+	}
+
+	// ------------------------------------------------------------------------
+	// Dirty-state / tiêu đề cửa sổ
+	// ------------------------------------------------------------------------
+
+	private void setDirty( boolean value )
+	{
+		if ( dirty == value )
+		{
+			return;
+		}
+		dirty = value;
+		updateTitle();
+	}
+
+	private void updateTitle()
+	{
+		String base = APP_TITLE;
+		if ( selectedFile != null )
+		{
+			base += " - " + selectedFile.getName();
+		}
+		frame.setTitle((dirty ? "*" : "") + base);
+	}
+
+	/**
+	 * @return true nếu có thể tiếp tục (không có thay đổi, hoặc người dùng đồng ý bỏ).
+	 */
+	private boolean confirmDiscardIfDirty()
+	{
+		if ( !dirty )
+		{
+			return true;
+		}
+
+		int r = JOptionPane.showConfirmDialog(	frame,
+												"Có thay đổi chưa được lưu sẽ bị mất.\nBạn có muốn tiếp tục?",
+												"Chưa lưu thay đổi",
+												JOptionPane.OK_CANCEL_OPTION,
+												JOptionPane.WARNING_MESSAGE);
+
+		return r == JOptionPane.OK_OPTION;
 	}
 }
