@@ -1,36 +1,85 @@
 # WW-CSF-Editor
 
-A lightweight, open-source Java editor for Westwood CSF localization files.
+A lightweight, open-source Java (Swing) editor for Westwood **CSF** localization
+files. Open a game's `.csf`, export the strings to JSON, translate them (by hand
+or with an AI/translation tool), import them back, and save a valid `.csf` the
+game can load — reproduced **byte-for-byte** where nothing was changed.
 
 ## Features
 
-* Open and view CSF files
-* Table-based string editor
-* Search and filter entries
-* Export to JSON
-* Import from JSON
-* Save changes back to CSF
+* Open and view CSF files in a sortable, searchable table
+* Inline editing of the **Translation** column
+* **Status column** — a small green circle for translated rows, red for
+  untranslated ones, for at-a-glance progress
+* Live statistics in the status bar (`CSF version | total strings | translated`)
+* Search / filter across the ID, original and translation columns
+* Export to JSON and import from JSON (round-trip friendly for external tools)
+* Save / Save As back to CSF, with a safe **atomic write** (an interrupted save
+  cannot corrupt the original file)
+* Unsaved-changes protection (prompts before losing edits on open/exit)
 
 ## Supported Formats
 
-| Version | Status      |
-| ------- | ----------- |
-| CSF v2  | ✅ Supported |
-| CSF v3  | 🚧 Planned  |
+| Version | Status      | Notes                                                   |
+| ------- | ----------- | ------------------------------------------------------- |
+| CSF v2  | ✅ Supported | Verified byte-identical round-trip on a real NOX file   |
+| CSF v3  | ✅ Supported | Reads upper-case `RTS`/`WRTS` markers; preserves the exact markers so it round-trips byte-identically |
+
+CSF v2 (NOX) and v3 (Command & Conquer) share an identical binary layout; the
+version field and the case of the value markers are the only differences.
 
 ## Supported Games
 
-* ✅ NOX
-* 🚧 Red Alert 2
-* 🚧 Yuri's Revenge
-* 🚧 Command & Conquer: Generals
-* 🚧 Zero Hour
+* ✅ NOX (CSF v2)
+* ✅ Command & Conquer: Red Alert 2 / Yuri's Revenge (CSF v3)
+* ✅ Command & Conquer: Tiberian Sun (CSF v3)
+* ✅ Command & Conquer: Generals / Zero Hour (CSF v3)
+* ✅ The Battle for Middle-earth series (CSF v3)
+
+> v3 support was verified with a synthetic v3 file (upper-case markers + a
+> `WRTS` extra value) round-tripping byte-for-byte. Since all v3 titles share
+> the same format, real retail files are expected to round-trip identically —
+> testing against an extracted `ra2.csf` / `generals.csf` is welcome.
+
+## Typical Workflow (translation)
+
+1. **Open** the game's `.csf`.
+2. **Export** the strings to JSON.
+3. Translate the `translation` field of each entry (leave it empty to keep the
+   original). The `original` and `extra` fields are provided for reference.
+4. **Import** the JSON back — only non-empty translations are applied.
+5. **Save** (or **Save As**) to produce a `.csf` the game will load.
+
+## Build & Run
+
+* Requires **JDK 21** (the project uses records/switch expressions and a
+  `module-info`).
+* Dependencies are bundled under `lib/`:
+  * FlatLaf (look and feel)
+  * Jackson (`core`, `databind`, `annotations`) for JSON
+* Main class: `org.nox.helper.WW_CSF_Editor`
+* The project ships as an Eclipse project (`.classpath` / `.project`); it can
+  also be compiled from the command line with the jars in `lib/` on the
+  classpath.
+
+## Technical Notes
+
+* CSF strings are UTF-16LE with every byte XOR `0xFF` (bitwise NOT); the
+  `WRTS`/`WrtS` "extra" value is a plain-ASCII audio/speech cue and is stored
+  verbatim.
+* The reference for the format is [opennox/libs `strman/csf.go`](https://github.com/opennox/libs/blob/main/strman/csf.go)
+  and the [ModEnc CSF File Format](https://modenc.renegadeprojects.com/CSF_File_Format)
+  spec.
+* Value markers are matched case-insensitively on read and the original marker
+  bytes are preserved on write, which is what makes both v2 and v3 files
+  round-trip byte-for-byte.
 
 ## Built With
 
-* Java
-* Swing
+* Java 21
+* Swing + FlatLaf
+* Jackson
 
 ## License
 
-Released under the MIT License.
+Released under the MIT License. See `LICENSE`.
